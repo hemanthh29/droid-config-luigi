@@ -15,6 +15,10 @@
 # bigger ratio if seen fit. Values are with 0.25 increments.
 %define pixel_ratio 1.5
 
+Provides: ofono-configs
+Obsoletes: ofono-configs-binder
+Conflicts: ofono-configs-binder
+
 %include droid-configs-device/droid-configs.inc
 %include patterns/patterns-sailfish-device-adaptation-luigi.inc
 %include patterns/patterns-sailfish-device-configuration-luigi.inc
