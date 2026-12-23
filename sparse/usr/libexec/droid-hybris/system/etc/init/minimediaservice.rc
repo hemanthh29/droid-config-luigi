@@ -1,0 +1,6 @@
+service minimedia /usr/libexec/droid-hybris/system/bin/minimediaservice
+    setenv LD_LIBRARY_PATH /usr/libexec/droid-hybris/system/lib64:/vendor/lib64:/system/lib64:/system_ext/lib64:/odm/lib64
+    class main
+    user media
+    group audio camera
+    ioprio rt 4

@@ -37,6 +37,13 @@ fi
 [ -f /odm/etc/audio_platform_info.xml ] && [ -f /vendor/etc/audio_platform_info_qrd.xml ] && mount --bind /odm/etc/audio_platform_info.xml /vendor/etc/audio_platform_info_qrd.xml || true
 [ -f /odm/etc/audio_platform_info.xml ] && [ -f /vendor/etc/audio_platform_info.xml ] && mount --bind /odm/etc/audio_platform_info.xml /vendor/etc/audio_platform_info.xml || true
 
+# Copy Android 14 APEX ICU libs into hybris system/lib64 so libmedia.so satisfies bionic namespace checks
+for lib in libandroidicu.so libicuuc.so libicui18n.so; do
+    if [ -f "/apex/com.android.i18n/lib64/$lib" ] && [ ! -f "/usr/libexec/droid-hybris/system/lib64/$lib" ]; then
+        cp -a "/apex/com.android.i18n/lib64/$lib" "/usr/libexec/droid-hybris/system/lib64/$lib" || true
+    fi
+done
+
 # Ensure configfs gadget structure exists for usb-moded
 mkdir -p /config /sys/kernel/config
 mountpoint -q /sys/kernel/config || mount -t configfs none /sys/kernel/config || true
