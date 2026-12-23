@@ -32,11 +32,17 @@ if [ -d "/lib/modules/$KVER" ] && [ -d /vendor/lib/modules ]; then
     mount --bind "/lib/modules/$KVER" /vendor/lib/modules || true
 fi
 
+# Bind-mount Realme ODM audio configs so Sia81xx speaker amps are enabled
+[ -f /odm/etc/mixer_paths.xml ] && [ -f /vendor/etc/mixer_paths_qrdsku1.xml ] && mount --bind /odm/etc/mixer_paths.xml /vendor/etc/mixer_paths_qrdsku1.xml || true
+[ -f /odm/etc/audio_platform_info.xml ] && [ -f /vendor/etc/audio_platform_info_qrd.xml ] && mount --bind /odm/etc/audio_platform_info.xml /vendor/etc/audio_platform_info_qrd.xml || true
+[ -f /odm/etc/audio_platform_info.xml ] && [ -f /vendor/etc/audio_platform_info.xml ] && mount --bind /odm/etc/audio_platform_info.xml /vendor/etc/audio_platform_info.xml || true
+
 # Ensure configfs gadget structure exists for usb-moded
 mkdir -p /config /sys/kernel/config
 mountpoint -q /sys/kernel/config || mount -t configfs none /sys/kernel/config || true
 mountpoint -q /config || mount -t configfs none /config || true
 mkdir -p /sys/kernel/config/usb_gadget/g1/strings/0x409 /sys/kernel/config/usb_gadget/g1/configs/b.1/strings/0x409 || true
 
-# Power on Qualcomm WLAN driver
+# Power on Qualcomm WLAN driver and unblock Bluetooth
 [ -e /dev/wlan ] && echo ON > /dev/wlan || true
+which rfkill >/dev/null 2>&1 && rfkill unblock bluetooth || true
