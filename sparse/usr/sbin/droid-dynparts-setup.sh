@@ -1,0 +1,42 @@
+#!/bin/sh
+set -e
+SLOT=$(sed -n "s/.*androidboot\.slot_suffix=\([^ ]*\).*/\1/p" /proc/cmdline)
+if [ "$SLOT" = "_b" ]; then
+    SLOT_NUM=1; MODEM_DEV=/dev/sde25; BT_DEV=/dev/sde26; DSP_DEV=/dev/sde28
+else
+    SLOT="_a"; SLOT_NUM=0; MODEM_DEV=/dev/sde4; BT_DEV=/dev/sde5; DSP_DEV=/dev/sde7
+fi
+/usr/sbin/dmsetup mknodes || true
+/usr/sbin/dmsetup create --concise "$(/usr/sbin/parse-android-dynparts /dev/sda14 $SLOT_NUM)"
+/usr/sbin/dmsetup mknodes || true
+mkdir -p /mnt/android_root /system /system_ext /product /vendor /vendor_dlkm /odm
+mount -t ext4 -o ro /dev/mapper/dynpart-system${SLOT} /mnt/android_root || true
+if [ -d /mnt/android_root/system/bin ]; then
+    mount --bind /mnt/android_root/system /system || true
+else
+    mount --bind /mnt/android_root /system || true
+fi
+mount -t ext4 -o ro /dev/mapper/dynpart-system_ext${SLOT} /system_ext || true
+mount -t ext4 -o ro /dev/mapper/dynpart-product${SLOT} /product || true
+mount -t erofs -o ro /dev/mapper/dynpart-vendor${SLOT} /vendor || true
+mount -t erofs -o ro /dev/mapper/dynpart-vendor_dlkm${SLOT} /vendor_dlkm || true
+mount -t erofs -o ro /dev/mapper/dynpart-odm${SLOT} /odm || true
+mkdir -p /vendor/firmware_mnt /vendor/bt_firmware /vendor/dsp
+mount -t vfat -o ro,shortname=lower,uid=1000,gid=1000,dmask=227,fmask=337 "$MODEM_DEV" /vendor/firmware_mnt || true
+mount -t vfat -o ro,shortname=lower,uid=1002,gid=3002,dmask=227,fmask=337 "$BT_DEV" /vendor/bt_firmware || true
+mount -t ext4 -o ro "$DSP_DEV" /vendor/dsp || true
+
+# Bind-mount matching kernel modules over /vendor/lib/modules so qca_cld3_wlan, rmnet_ctl, etc. load
+KVER=$(uname -r)
+if [ -d "/lib/modules/$KVER" ] && [ -d /vendor/lib/modules ]; then
+    mount --bind "/lib/modules/$KVER" /vendor/lib/modules || true
+fi
+
+# Ensure configfs gadget structure exists for usb-moded
+mkdir -p /config /sys/kernel/config
+mountpoint -q /sys/kernel/config || mount -t configfs none /sys/kernel/config || true
+mountpoint -q /config || mount -t configfs none /config || true
+mkdir -p /sys/kernel/config/usb_gadget/g1/strings/0x409 /sys/kernel/config/usb_gadget/g1/configs/b.1/strings/0x409 || true
+
+# Power on Qualcomm WLAN driver
+[ -e /dev/wlan ] && echo ON > /dev/wlan || true

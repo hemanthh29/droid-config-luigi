@@ -3,6 +3,7 @@
 
 %define device luigi
 %define vendor realme
+%define android_version_major 14
 
 %define vendor_pretty Realme
 %define device_pretty Realme 10 Pro 5G

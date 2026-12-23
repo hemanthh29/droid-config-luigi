@@ -55,6 +55,9 @@ Requires: mce-plugin-libhybris
 # USB mode controller
 Requires: usb-moded
 
+# Bluetooth (Android 8+ HIDL bridge)
+Requires: bluebinder
+
 # hammerhead, grouper, and maguro use this in scripts, so include for all
 Requires: rfkill
 

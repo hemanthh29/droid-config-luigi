@@ -1,0 +1,14 @@
+[Unit]
+Description=Map Android dynamic partitions from super
+DefaultDependencies=no
+After=systemd-udevd.service dev-sda14.device
+Wants=dev-sda14.device
+Before=local-fs-pre.target system.mount system_ext.mount product.mount vendor.mount vendor_dlkm.mount odm.mount
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/sbin/droid-dynparts-setup.sh
+
+[Install]
+WantedBy=local-fs-pre.target
