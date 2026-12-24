@@ -50,14 +50,7 @@ if [ -f /var/lib/luigi-acdb64/upper/libacdbloader.so ] && ! mountpoint -q /vendo
     mount -t overlay overlay -o lowerdir=/vendor/lib64,upperdir=/var/lib/luigi-acdb64/upper,workdir=/var/lib/luigi-acdb64/work /vendor/lib64 || true
 fi
 
-# Strip c2.qti.avc.decoder.low_latency (fails configure and SIGSEGVs DroidMediaCodec in Browser)
 mkdir -p /var/lib/luigi-fixes
-for f in media_codecs.xml media_codecs_holi.xml media_codecs_blair.xml; do
-    if [ -f "/vendor/etc/$f" ]; then
-        awk '/<MediaCodec name="c2\.qti\.avc\.decoder\.low_latency"/{skip=1} skip && /<\/MediaCodec>/{skip=0; next} !skip' "/vendor/etc/$f" > "/var/lib/luigi-fixes/$f" || true
-        [ -s "/var/lib/luigi-fixes/$f" ] && mount --bind "/var/lib/luigi-fixes/$f" "/vendor/etc/$f" || true
-    fi
-done
 
 # Fix broken XTRA_CA_PATH in /vendor/etc/gps.conf so xtra-daemon can verify HTTPS certs
 if [ -f /vendor/etc/gps.conf ] && [ -d /etc/ssl/certs ]; then
