@@ -55,6 +55,12 @@ if [ -f /var/lib/luigi-goodixfp/upper/goodixfp.mdt ] && ! mountpoint -q /odm/ven
     mount -t overlay overlay -o lowerdir=/odm/vendor/firmware,upperdir=/var/lib/luigi-goodixfp/upper,workdir=/var/lib/luigi-goodixfp/work /odm/vendor/firmware || true
 fi
 
+# Ensure /data/vendor_de/0/fpdata is writable by system (qseecomd DrmLibFs fails with EACCES otherwise)
+mkdir -p /data/vendor_de/0/fpdata || true
+chown 1000:1000 /data/vendor_de /data/vendor_de/0 /data/vendor_de/0/fpdata || true
+chmod 0771 /data/vendor_de || true
+chmod 0770 /data/vendor_de/0 /data/vendor_de/0/fpdata || true
+
 mkdir -p /var/lib/luigi-fixes
 
 # Fix broken XTRA_CA_PATH in /vendor/etc/gps.conf so xtra-daemon can verify HTTPS certs

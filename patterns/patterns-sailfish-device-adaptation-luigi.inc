@@ -66,8 +66,10 @@ Requires: dummy_netd
 # hammerhead, grouper, and maguro use this in scripts, so include for all
 Requires: rfkill
 
-# enable device lock and allow to select untrusted software
-Requires: jolla-devicelock-daemon-encsfa
+# enable device lock, fingerprint daemon, and allow to select untrusted software
+Requires: sailfish-devicelock-fpd
+Requires: sailfish-fpd
+Requires: sailfish-fpd-slave-binder
 
 # Enable home encryption
 #Requires: sailfish-device-encryption
