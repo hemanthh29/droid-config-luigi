@@ -1,0 +1,2 @@
+[desktop/sailfish/silica]
+cutouts = [[490, 0, 100, 100]]
