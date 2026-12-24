@@ -1,0 +1,33 @@
+#!/bin/sh
+# Reapply the adapter alias after BlueZ starts so the controller advertises it.
+adapter=/org/bluez/hci0
+attempt=0
+while [ "$attempt" -lt 15 ]; do
+    powered=$(busctl get-property org.bluez "$adapter" org.bluez.Adapter1 Powered 2>/dev/null) || powered=
+    [ "$powered" = "b true" ] && break
+    sleep 1
+    attempt=$((attempt + 1))
+done
+[ "$powered" = "b true" ] || exit 0
+
+value=$(busctl get-property org.bluez "$adapter" org.bluez.Adapter1 Alias 2>/dev/null) || exit 0
+case "$value" in
+    's ""') name='Realme 10 Pro 5G' ;;
+    *)
+        # Leave unusual aliases untouched if they cannot be read safely.
+        name=$(printf '%s\n' "$value" | sed -n 's/^s "\([[:alnum:] ._-]*\)"$/\1/p')
+        [ -n "$name" ] || exit 0
+        ;;
+esac
+set_alias() {
+    busctl set-property org.bluez "$adapter" org.bluez.Adapter1 Alias s "$1"
+}
+# BlueZ can retain the alias while the virtual controller has an empty name.
+# Restore the original alias even if the second write fails.
+trap 'set_alias "$name" >/dev/null 2>&1 || true' EXIT
+if [ "$name" = 'Luigi setup' ]; then temporary='Luigi'; else temporary='Luigi setup'; fi
+if set_alias "$temporary"; then
+    sleep 1
+    set_alias "$name" || true
+fi
+exit 0
