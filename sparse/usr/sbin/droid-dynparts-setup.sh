@@ -50,6 +50,21 @@ if [ -f /var/lib/luigi-acdb64/upper/libacdbloader.so ] && ! mountpoint -q /vendo
     mount -t overlay overlay -o lowerdir=/vendor/lib64,upperdir=/var/lib/luigi-acdb64/upper,workdir=/var/lib/luigi-acdb64/work /vendor/lib64 || true
 fi
 
+# Strip c2.qti.avc.decoder.low_latency (fails configure and SIGSEGVs DroidMediaCodec in Browser)
+mkdir -p /var/lib/luigi-fixes
+for f in media_codecs.xml media_codecs_holi.xml media_codecs_blair.xml; do
+    if [ -f "/vendor/etc/$f" ]; then
+        awk '/<MediaCodec name="c2\.qti\.avc\.decoder\.low_latency"/{skip=1} skip && /<\/MediaCodec>/{skip=0; next} !skip' "/vendor/etc/$f" > "/var/lib/luigi-fixes/$f" || true
+        [ -s "/var/lib/luigi-fixes/$f" ] && mount --bind "/var/lib/luigi-fixes/$f" "/vendor/etc/$f" || true
+    fi
+done
+
+# Fix broken XTRA_CA_PATH in /vendor/etc/gps.conf so xtra-daemon can verify HTTPS certs
+if [ -f /vendor/etc/gps.conf ] && [ -d /etc/ssl/certs ]; then
+    sed 's|^XTRA_CA_PATH=.*|XTRA_CA_PATH=/etc/ssl/certs|' /vendor/etc/gps.conf > /var/lib/luigi-fixes/gps.conf || true
+    [ -s /var/lib/luigi-fixes/gps.conf ] && mount --bind /var/lib/luigi-fixes/gps.conf /vendor/etc/gps.conf || true
+fi
+
 # Copy Android 14 APEX ICU libs into hybris system/lib64 so libmedia.so satisfies bionic namespace checks
 for lib in libandroidicu.so libicuuc.so libicui18n.so; do
     if [ -f "/apex/com.android.i18n/lib64/$lib" ] && [ ! -f "/usr/libexec/droid-hybris/system/lib64/$lib" ]; then
