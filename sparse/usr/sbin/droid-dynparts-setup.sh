@@ -63,6 +63,29 @@ chmod 0770 /data/vendor_de/0 /data/vendor_de/0/fpdata || true
 
 mkdir -p /var/lib/luigi-fixes
 
+# Keep the vendor's MTP exclusions and add private home entries for Luigi.
+MTP_BLACKLIST=/usr/share/mtp/blacklist-home.conf
+MTP_FILTER=/var/lib/luigi-fixes/mtp-blacklist-home.conf
+if [ -f "$MTP_BLACKLIST" ] && ! mountpoint -q "$MTP_BLACKLIST"; then
+    if awk '
+        $0 == ".gnupg" { gnupg = 1 }
+        $0 == ".ash_history" { ash = 1 }
+        { print }
+        END {
+            if (!gnupg) print ".gnupg"
+            if (!ash) print ".ash_history"
+        }
+    ' "$MTP_BLACKLIST" > "$MTP_FILTER.tmp" &&
+       chmod 0644 "$MTP_FILTER.tmp" &&
+       mv -f "$MTP_FILTER.tmp" "$MTP_FILTER" &&
+       mount --bind "$MTP_FILTER" "$MTP_BLACKLIST"; then
+        :
+    else
+        rm -f "$MTP_FILTER.tmp"
+        echo "Failed to apply Luigi MTP privacy exclusions" >&2
+    fi
+fi
+
 # Fix broken XTRA_CA_PATH in /vendor/etc/gps.conf so xtra-daemon can verify HTTPS certs
 if [ -f /vendor/etc/gps.conf ] && [ -d /etc/ssl/certs ]; then
     sed 's|^XTRA_CA_PATH=.*|XTRA_CA_PATH=/etc/ssl/certs|' /vendor/etc/gps.conf > /var/lib/luigi-fixes/gps.conf || true
