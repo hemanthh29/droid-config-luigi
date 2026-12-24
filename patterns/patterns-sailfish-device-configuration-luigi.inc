@@ -6,6 +6,9 @@ Summary: Jolla Configuration luigi
 Requires: patterns-sailfish-device-configuration-common-luigi
 Requires: patterns-sailfish-device-adaptation-luigi
 
+# Hotspot band and security controls
+Requires: sailfish-hotspot-options
+
 # For devices with cellular modem. Those without one, please comment out:
 Requires: patterns-sailfish-cellular-apps
 

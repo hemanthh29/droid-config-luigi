@@ -1,0 +1,12 @@
+[Unit]
+Description=Initialize Luigi WLAN after Android hardware startup
+After=droid-hal-init.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/sbin/luigi-wlan-init
+RemainAfterExit=yes
+TimeoutStartSec=75
+
+[Install]
+WantedBy=multi-user.target
