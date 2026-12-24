@@ -37,6 +37,11 @@ fi
 [ -f /odm/etc/audio_platform_info.xml ] && [ -f /vendor/etc/audio_platform_info_qrd.xml ] && mount --bind /odm/etc/audio_platform_info.xml /vendor/etc/audio_platform_info_qrd.xml || true
 [ -f /odm/etc/audio_platform_info.xml ] && [ -f /vendor/etc/audio_platform_info.xml ] && mount --bind /odm/etc/audio_platform_info.xml /vendor/etc/audio_platform_info.xml || true
 
+# Overlay 64-bit Qualcomm ACDB calibration libs over /vendor/lib64 (32-bit-only on luigi)
+if [ -f /var/lib/luigi-acdb64/upper/libacdbloader.so ] && ! mountpoint -q /vendor/lib64; then
+    mount -t overlay overlay -o lowerdir=/vendor/lib64,upperdir=/var/lib/luigi-acdb64/upper,workdir=/var/lib/luigi-acdb64/work /vendor/lib64 || true
+fi
+
 # Copy Android 14 APEX ICU libs into hybris system/lib64 so libmedia.so satisfies bionic namespace checks
 for lib in libandroidicu.so libicuuc.so libicui18n.so; do
     if [ -f "/apex/com.android.i18n/lib64/$lib" ] && [ ! -f "/usr/libexec/droid-hybris/system/lib64/$lib" ]; then
