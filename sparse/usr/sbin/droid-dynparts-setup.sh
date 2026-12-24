@@ -32,10 +32,18 @@ if [ -d "/lib/modules/$KVER" ] && [ -d /vendor/lib/modules ]; then
     mount --bind "/lib/modules/$KVER" /vendor/lib/modules || true
 fi
 
-# Bind-mount Realme ODM audio configs so Sia81xx speaker amps are enabled
+# Bind-mount Realme ODM audio configs so Sia81xx speaker amps are enabled.
+# Patch SND_DEVICE_IN_HANDSET_MIC acdb_id 34 -> 4 to match QRD_SKU1_Handset_cal.acdb
+# (otherwise send_voice_cal fails with "CmnDevinfo for the devid 00000022 not found").
 [ -f /odm/etc/mixer_paths.xml ] && [ -f /vendor/etc/mixer_paths_qrdsku1.xml ] && mount --bind /odm/etc/mixer_paths.xml /vendor/etc/mixer_paths_qrdsku1.xml || true
-[ -f /odm/etc/audio_platform_info.xml ] && [ -f /vendor/etc/audio_platform_info_qrd.xml ] && mount --bind /odm/etc/audio_platform_info.xml /vendor/etc/audio_platform_info_qrd.xml || true
-[ -f /odm/etc/audio_platform_info.xml ] && [ -f /vendor/etc/audio_platform_info.xml ] && mount --bind /odm/etc/audio_platform_info.xml /vendor/etc/audio_platform_info.xml || true
+if [ -f /odm/etc/audio_platform_info.xml ]; then
+    mkdir -p /var/lib/luigi-acdb64
+    sed 's/name="SND_DEVICE_IN_HANDSET_MIC" acdb_id="34"/name="SND_DEVICE_IN_HANDSET_MIC" acdb_id="4"/' /odm/etc/audio_platform_info.xml > /var/lib/luigi-acdb64/audio_platform_info.xml || true
+    API_XML=/var/lib/luigi-acdb64/audio_platform_info.xml
+    [ -s "$API_XML" ] || API_XML=/odm/etc/audio_platform_info.xml
+    [ -f /vendor/etc/audio_platform_info_qrd.xml ] && mount --bind "$API_XML" /vendor/etc/audio_platform_info_qrd.xml || true
+    [ -f /vendor/etc/audio_platform_info.xml ] && mount --bind "$API_XML" /vendor/etc/audio_platform_info.xml || true
+fi
 
 # Overlay 64-bit Qualcomm ACDB calibration libs over /vendor/lib64 (32-bit-only on luigi)
 if [ -f /var/lib/luigi-acdb64/upper/libacdbloader.so ] && ! mountpoint -q /vendor/lib64; then
