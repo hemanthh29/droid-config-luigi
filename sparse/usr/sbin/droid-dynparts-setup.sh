@@ -50,6 +50,11 @@ if [ -f /var/lib/luigi-acdb64/upper/libacdbloader.so ] && ! mountpoint -q /vendo
     mount -t overlay overlay -o lowerdir=/vendor/lib64,upperdir=/var/lib/luigi-acdb64/upper,workdir=/var/lib/luigi-acdb64/work /vendor/lib64 || true
 fi
 
+# Overlay official Realme Goodix G_3956 TA firmware (missing from LineageOS 21 base)
+if [ -f /var/lib/luigi-goodixfp/upper/goodixfp.mdt ] && ! mountpoint -q /odm/vendor/firmware; then
+    mount -t overlay overlay -o lowerdir=/odm/vendor/firmware,upperdir=/var/lib/luigi-goodixfp/upper,workdir=/var/lib/luigi-goodixfp/work /odm/vendor/firmware || true
+fi
+
 mkdir -p /var/lib/luigi-fixes
 
 # Fix broken XTRA_CA_PATH in /vendor/etc/gps.conf so xtra-daemon can verify HTTPS certs
@@ -87,6 +92,6 @@ if [ -f "$USB_SETTINGS" ] && grep -q '^gadget_conf_directory[[:space:]]*=[[:spac
     rm -f "$USB_SETTINGS.tmp"
 fi
 
-# Power on Qualcomm WLAN driver and unblock Bluetooth
-[ -e /dev/wlan ] && echo ON > /dev/wlan || true
+# WLAN starts in luigi-wlan-init.service after Android hardware startup.
+# Unblock Bluetooth.
 which rfkill >/dev/null 2>&1 && rfkill unblock bluetooth || true
