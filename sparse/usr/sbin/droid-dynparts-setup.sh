@@ -80,7 +80,7 @@ done
 mkdir -p /config /sys/kernel/config
 mountpoint -q /sys/kernel/config || mount -t configfs none /sys/kernel/config || true
 mountpoint -q /config || mount -t configfs none /config || true
-mkdir -p /sys/kernel/config/usb_gadget/g1/strings/0x409 /sys/kernel/config/usb_gadget/g1/configs/c.1/strings/0x409 || true
+mkdir -p /sys/kernel/config/usb_gadget/g1/strings/0x409 /sys/kernel/config/usb_gadget/g1/configs/c.1/strings/0x409 /sys/kernel/config/usb_gadget/g1/functions/rndis.usb0 || true
 
 # Luigi uses the device-specific developer mode. Keep the packaged duplicate
 # outside the mode directory so usb-moded lists the mode only once.
