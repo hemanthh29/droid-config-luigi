@@ -69,7 +69,23 @@ done
 mkdir -p /config /sys/kernel/config
 mountpoint -q /sys/kernel/config || mount -t configfs none /sys/kernel/config || true
 mountpoint -q /config || mount -t configfs none /config || true
-mkdir -p /sys/kernel/config/usb_gadget/g1/strings/0x409 /sys/kernel/config/usb_gadget/g1/configs/b.1/strings/0x409 || true
+mkdir -p /sys/kernel/config/usb_gadget/g1/strings/0x409 /sys/kernel/config/usb_gadget/g1/configs/c.1/strings/0x409 || true
+
+# Luigi uses the device-specific developer mode. Keep the packaged duplicate
+# outside the mode directory so usb-moded lists the mode only once.
+if [ -f /etc/usb-moded/dyn-modes/developer_mode-android.ini ] && \
+   [ -f /etc/usb-moded/dyn-modes/developer_mode.ini ]; then
+    mv -f /etc/usb-moded/dyn-modes/developer_mode.ini /etc/usb-moded/developer_mode.ini.stock || true
+fi
+
+# Migrate the old configfs override while retaining saved USB preferences.
+USB_SETTINGS=/var/lib/usb-moded/usb-moded.ini
+if [ -f "$USB_SETTINGS" ] && grep -q '^gadget_conf_directory[[:space:]]*=[[:space:]]*configs/b\.1[[:space:]]*$' "$USB_SETTINGS"; then
+    [ -e "$USB_SETTINGS.pre-luigi" ] || cp -p "$USB_SETTINGS" "$USB_SETTINGS.pre-luigi" || true
+    sed 's/^\(gadget_conf_directory[[:space:]]*=[[:space:]]*\)configs\/b\.1[[:space:]]*$/\1configs\/c.1/' "$USB_SETTINGS" > "$USB_SETTINGS.tmp" &&
+        cat "$USB_SETTINGS.tmp" > "$USB_SETTINGS" || true
+    rm -f "$USB_SETTINGS.tmp"
+fi
 
 # Power on Qualcomm WLAN driver and unblock Bluetooth
 [ -e /dev/wlan ] && echo ON > /dev/wlan || true
