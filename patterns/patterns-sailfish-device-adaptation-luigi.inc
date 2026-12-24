@@ -58,6 +58,10 @@ Requires: usb-moded
 # Bluetooth (Android 8+ HIDL bridge)
 Requires: bluebinder
 
+# Cellular / RIL (Android 14 QTI binder bridge)
+Requires: ofono-binder-plugin
+Requires: ofono-binder-plugin-ext-qti
+
 # hammerhead, grouper, and maguro use this in scripts, so include for all
 Requires: rfkill
 
