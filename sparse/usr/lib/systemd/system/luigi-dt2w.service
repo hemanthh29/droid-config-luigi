@@ -1,11 +1,13 @@
 [Unit]
-Description=Enable ilitek double-tap-to-wake on luigi
-After=multi-user.target
+Description=Enable ilitek double-tap-to-wake and bridge KEY_WAKEUP to MCE unblank
+After=multi-user.target mce.service
+Wants=mce.service
 
 [Service]
-Type=oneshot
-ExecStart=/bin/sh -c '[ -w /proc/touchpanel/double_tap_enable ] && echo 1 > /proc/touchpanel/double_tap_enable || true'
-RemainAfterExit=yes
+Type=simple
+ExecStart=/usr/sbin/luigi-dt2w-daemon
+Restart=always
+RestartSec=2
 
 [Install]
 WantedBy=multi-user.target

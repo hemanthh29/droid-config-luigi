@@ -1,0 +1,66 @@
+#!/usr/bin/env python3
+"""Wake the screen on touchpanel KEY_WAKEUP (143) double-tap events on luigi."""
+import glob
+import os
+import struct
+import subprocess
+import time
+
+EV_KEY = 1
+KEY_WAKEUP = 143
+EVENT_STRUCT = struct.Struct("llHHI")
+
+
+def enable_dt2w():
+    path = "/proc/touchpanel/double_tap_enable"
+    try:
+        with open(path, "w") as f:
+            f.write("1\n")
+    except OSError:
+        pass
+
+
+def find_touchpanel_event():
+    for name_path in sorted(glob.glob("/sys/class/input/event*/device/name")):
+        try:
+            with open(name_path) as f:
+                if f.read().strip() == "touchpanel":
+                    ev = os.path.basename(os.path.dirname(os.path.dirname(name_path)))
+                    return f"/dev/input/{ev}"
+        except OSError:
+            continue
+    return None
+
+
+def main():
+    enable_dt2w()
+    last_wake = 0.0
+    while True:
+        dev = find_touchpanel_event()
+        if not dev:
+            time.sleep(2.0)
+            continue
+        try:
+            with open(dev, "rb", buffering=0) as f:
+                while True:
+                    data = f.read(EVENT_STRUCT.size)
+                    if len(data) != EVENT_STRUCT.size:
+                        break
+                    _, _, ev_type, code, value = EVENT_STRUCT.unpack(data)
+                    if ev_type == EV_KEY and code == KEY_WAKEUP and value == 1:
+                        now = time.monotonic()
+                        if now - last_wake > 0.8:
+                            last_wake = now
+                            subprocess.Popen(
+                                ["dbus-send", "--system", "--dest=com.nokia.mce",
+                                 "/com/nokia/mce/request",
+                                 "com.nokia.mce.request.req_display_state_on"],
+                                stdout=subprocess.DEVNULL,
+                                stderr=subprocess.DEVNULL,
+                            )
+        except OSError:
+            time.sleep(2.0)
+
+
+if __name__ == "__main__":
+    main()
