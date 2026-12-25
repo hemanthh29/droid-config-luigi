@@ -1,0 +1,4 @@
+# Sailfish OS LVM partition layout for Realme 10 Pro 5G (luigi)
+# Substituted by droid-configs-device/droid-configs.inc (4096)
+part / --size 4096 --ondisk sailfish --fstype=ext4 --label=root
+part /home --size 1024 --grow --ondisk sailfish --fstype=ext4 --label=home
