@@ -90,7 +90,6 @@ Requires: jolla-email-crypto-gnupg
 Requires: jolla-settings-accounts-extensions-sip
 Requires: jolla-settings-accounts-extensions-facebook
 Requires: jolla-settings-accounts-extensions-twitter
-Requires: jolla-settings-system-storage-shortcut
 
 # Stock Sailfish apps
 Requires: jolla-calculator
