@@ -5,6 +5,7 @@ Wants=mce.service
 
 [Service]
 Type=simple
+ExecStartPre=-/usr/sbin/luigi-dt2w-patch-ui
 ExecStart=/usr/sbin/luigi-dt2w-daemon
 Restart=always
 RestartSec=2
