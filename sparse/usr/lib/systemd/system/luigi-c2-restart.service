@@ -1,10 +1,10 @@
 [Unit]
-Description=Restart vendor.qti.media.c2@1.0-service so IComponentStore/default registers
+Description=Restart Codec2 services so default and software stores register
 After=multi-user.target
 
 [Service]
 Type=oneshot
-ExecStart=/bin/sh -c 'killall vendor.qti.media.c2@1.0-service 2>/dev/null || true'
+ExecStart=/bin/sh -c 'killall vendor.qti.media.c2@1.0-service mediaswcodec 2>/dev/null || true'
 RemainAfterExit=yes
 
 [Install]
