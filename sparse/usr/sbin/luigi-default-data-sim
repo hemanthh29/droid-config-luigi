@@ -1,0 +1,35 @@
+#!/bin/sh
+set -eu
+
+# Ensure org.nemomobile.ofono.ModemManager defaultDataSim is an IMSI, not empty
+# or a modem path (e.g. "/ril_0"). Otherwise connmand's sailfish_ofono plugin
+# treats defaultDataModem as empty and hides /net/connman/technology/cellular.
+
+i=0
+while [ "$i" -lt 30 ]; do
+    if dbus-send --system --print-reply --dest=org.ofono / \
+        org.nemomobile.ofono.ModemManager.GetAll >/tmp/luigi_mm.$$ 2>/dev/null; then
+        CUR=$(awk '/string "/{s=$2; gsub(/"/,"",s); n++; if (n==1) print s}' /tmp/luigi_mm.$$)
+        rm -f /tmp/luigi_mm.$$
+        case "$CUR" in
+            ""|/*)
+                IMSI=$(dbus-send --system --print-reply --dest=org.ofono /ril_0 \
+                    org.nemomobile.ofono.SimInfo.GetAll 2>/dev/null \
+                    | awk '/string "/{s=$2; gsub(/"/,"",s); n++; if (n==2) print s}')
+                if [ -n "$IMSI" ]; then
+                    dbus-send --system --print-reply --dest=org.ofono / \
+                        org.nemomobile.ofono.ModemManager.SetDefaultDataSim "string:$IMSI" >/dev/null 2>&1 || true
+                    exit 0
+                fi
+                ;;
+            *)
+                exit 0
+                ;;
+        esac
+    else
+        rm -f /tmp/luigi_mm.$$
+    fi
+    i=$((i + 1))
+    sleep 1
+done
+exit 0

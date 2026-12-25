@@ -72,7 +72,7 @@ Requires: sailfish-fpd
 Requires: sailfish-fpd-slave-binder
 
 # Enable home encryption
-#Requires: sailfish-device-encryption
+Requires: sailfish-device-encryption
 
 # For GPS
 Requires: geoclue-provider-hybris
