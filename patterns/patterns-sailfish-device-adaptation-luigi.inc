@@ -82,6 +82,12 @@ Requires: jolla-settings-system-packages
 Requires: jolla-settings-sync
 Requires: jolla-settings-system-about-resolution
 Requires: jolla-settings-accounts-extensions-email
+Requires: jolla-settings-accounts-extensions-email-crypto
+Requires: jolla-email-crypto-gnupg
+Requires: jolla-settings-accounts-extensions-sip
+Requires: jolla-settings-accounts-extensions-facebook
+Requires: jolla-settings-accounts-extensions-twitter
+Requires: jolla-settings-system-storage-shortcut
 
 # Stock Sailfish apps
 Requires: jolla-calculator
