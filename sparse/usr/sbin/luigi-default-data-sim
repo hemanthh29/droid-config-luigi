@@ -12,7 +12,7 @@ while [ "$i" -lt 30 ]; do
         CUR=$(awk '/string "/{s=$2; gsub(/"/,"",s); n++; if (n==1) print s}' /tmp/luigi_mm.$$)
         rm -f /tmp/luigi_mm.$$
         case "$CUR" in
-            ""|/*)
+            ""|auto|/*)
                 IMSI=$(dbus-send --system --print-reply --dest=org.ofono /ril_0 \
                     org.nemomobile.ofono.SimInfo.GetAll 2>/dev/null \
                     | awk '/string "/{s=$2; gsub(/"/,"",s); n++; if (n==2) print s}')
