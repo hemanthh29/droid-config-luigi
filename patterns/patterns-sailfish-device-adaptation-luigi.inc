@@ -71,8 +71,8 @@ Requires: sailfish-devicelock-fpd
 Requires: sailfish-fpd
 Requires: sailfish-fpd-slave-binder
 
-# Enable home encryption
-Requires: sailfish-device-encryption
+# Enable home encryption (keep disabled until doing a clean LUKS /home install)
+#Requires: sailfish-device-encryption
 
 # For GPS
 Requires: geoclue-provider-hybris
