@@ -71,6 +71,10 @@ Requires: sailfish-devicelock-fpd
 Requires: sailfish-fpd
 Requires: sailfish-fpd-slave-binder
 
+# Flashlight / torch (Android Camera HAL backed)
+Requires: droidmedia-flashlight
+Requires: jolla-settings-system-flashlight
+
 # Enable home encryption (keep disabled until doing a clean LUKS /home install)
 #Requires: sailfish-device-encryption
 
