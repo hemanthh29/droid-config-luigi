@@ -1,0 +1,11 @@
+[Unit]
+Description=Enable ilitek double-tap-to-wake on luigi
+After=multi-user.target
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh -c '[ -w /proc/touchpanel/double_tap_enable ] && echo 1 > /proc/touchpanel/double_tap_enable || true'
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target
