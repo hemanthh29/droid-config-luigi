@@ -1,0 +1,14 @@
+[Unit]
+Description=Apply Luigi USB mode changes to the connected PC
+Wants=usb-moded.service
+After=usb-moded.service
+
+[Service]
+Type=simple
+User=defaultuser
+ExecStart=/usr/sbin/luigi-usb-mode-apply
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

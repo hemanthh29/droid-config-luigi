@@ -7,7 +7,17 @@ else
     SLOT="_a"; SLOT_NUM=0; MODEM_DEV=/dev/sde4; BT_DEV=/dev/sde5; DSP_DEV=/dev/sde7
 fi
 /usr/sbin/dmsetup mknodes || true
-/usr/sbin/dmsetup create --concise "$(/usr/sbin/parse-android-dynparts /dev/sda14 $SLOT_NUM)"
+# A missing or failed parser must stop boot setup before any mounts are attempted.
+PARSER=/usr/sbin/parse-android-dynparts
+if [ ! -x "$PARSER" ]; then
+    echo "Missing executable dynamic partition parser: $PARSER" >&2
+    exit 1
+fi
+if ! DM_TABLE=$("$PARSER" /dev/sda14 "$SLOT_NUM") || [ -z "$DM_TABLE" ]; then
+    echo "Failed to read dynamic partition metadata from /dev/sda14" >&2
+    exit 1
+fi
+/usr/sbin/dmsetup create --concise "$DM_TABLE"
 /usr/sbin/dmsetup mknodes || true
 mkdir -p /mnt/android_root /system /system_ext /product /vendor /vendor_dlkm /odm
 mount -t ext4 -o ro /dev/mapper/dynpart-system${SLOT} /mnt/android_root || true
@@ -50,9 +60,25 @@ if [ -f /var/lib/luigi-acdb64/upper/libacdbloader.so ] && ! mountpoint -q /vendo
     mount -t overlay overlay -o lowerdir=/vendor/lib64,upperdir=/var/lib/luigi-acdb64/upper,workdir=/var/lib/luigi-acdb64/work /vendor/lib64 || true
 fi
 
-# Overlay official Realme Goodix G_3956 TA firmware (missing from LineageOS 21 base)
-if [ -f /var/lib/luigi-goodixfp/upper/goodixfp.mdt ] && ! mountpoint -q /odm/vendor/firmware; then
-    mount -t overlay overlay -o lowerdir=/odm/vendor/firmware,upperdir=/var/lib/luigi-goodixfp/upper,workdir=/var/lib/luigi-goodixfp/work /odm/vendor/firmware || true
+# Supply the Luigi Goodix TA when the mounted ODM lacks the firmware.
+goodix_source=/usr/share/luigi/goodixfp
+goodix_state=/var/lib/luigi-goodixfp
+goodix_complete() {
+    for suffix in b00 b01 b02 b03 b04 b05 b06 b07 mdt; do
+        [ -s "$1/goodixfp.$suffix" ] || return 1
+    done
+}
+if ! mountpoint -q /odm/vendor/firmware && ! goodix_complete /odm/vendor/firmware; then
+    if goodix_complete "$goodix_source"; then
+        mkdir -p "$goodix_state/upper" "$goodix_state/work"
+        for suffix in b00 b01 b02 b03 b04 b05 b06 b07 mdt; do
+            [ -s "$goodix_state/upper/goodixfp.$suffix" ] ||
+                cp "$goodix_source/goodixfp.$suffix" "$goodix_state/upper/goodixfp.$suffix" || break
+        done
+        if goodix_complete "$goodix_state/upper"; then
+            mount -t overlay overlay -o lowerdir=/odm/vendor/firmware,upperdir="$goodix_state/upper",workdir="$goodix_state/work" /odm/vendor/firmware || true
+        fi
+    fi
 fi
 
 # Ensure /data/vendor_de/0/fpdata is writable by system (qseecomd DrmLibFs fails with EACCES otherwise)
@@ -104,6 +130,27 @@ mkdir -p /config /sys/kernel/config
 mountpoint -q /sys/kernel/config || mount -t configfs none /sys/kernel/config || true
 mountpoint -q /config || mount -t configfs none /config || true
 mkdir -p /sys/kernel/config/usb_gadget/g1/strings/0x409 /sys/kernel/config/usb_gadget/g1/configs/c.1/strings/0x409 /sys/kernel/config/usb_gadget/g1/functions/rndis.usb0 || true
+
+# Apply Luigi's service and USB settings over files owned by their upstream RPMs.
+# This runs before Android init and usb-moded through droid-dynparts.service.
+apply_luigi_override() {
+    source_file="/usr/share/luigi/overrides/$1"
+    target_file="$2"
+    if [ ! -f "$source_file" ] || [ ! -f "$target_file" ]; then
+        echo "Luigi override missing: $source_file or $target_file" >&2
+        return 1
+    fi
+    if mountpoint -q "$target_file"; then
+        return 0
+    fi
+    mount --bind "$source_file" "$target_file"
+}
+for rc in minimediaservice.rc minisfservice.rc servicemanager.rc; do
+    apply_luigi_override "android/$rc" "/usr/libexec/droid-hybris/system/etc/init/$rc" ||
+        echo "Failed to apply Luigi override for $rc" >&2
+done
+apply_luigi_override "usb/developer_mode-android.ini" "/etc/usb-moded/dyn-modes/developer_mode-android.ini" ||
+    echo "Failed to apply Luigi Developer mode override" >&2
 
 # Luigi uses the device-specific developer mode. Keep the packaged duplicate
 # outside the mode directory so usb-moded lists the mode only once.

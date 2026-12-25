@@ -16,6 +16,17 @@
 # bigger ratio if seen fit. Values are with 0.25 increments.
 %define pixel_ratio 1.5
 
+# USB mode application helper
+Requires: /usr/bin/gdbus
+
+# Optional Wi-Fi sharing service runtime tools
+Requires: connman-tools
+Requires: busybox-symlinks-dhcp
+Requires: iw
+Requires: iproute
+Requires: iptables
+Requires: wpa_supplicant
+
 Provides: ofono-configs
 Obsoletes: ofono-configs-binder
 Conflicts: ofono-configs-binder

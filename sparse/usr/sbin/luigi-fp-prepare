@@ -1,0 +1,42 @@
+#!/bin/sh
+# Provision only a new fingerprint identity. Never delete Gatekeeper users.
+set -eu
+umask 077
+state=/var/lib/luigi-fingerprint
+handles=/var/lib/sailfish-fpd
+handle=$handles/password-handle-100000
+provision=/usr/libexec/luigi-fingerprint/provision.so
+fail() { echo "luigi-fp-prepare: $*" >&2; exit 1; }
+mkdir -p "$state"
+chmod 700 "$state"
+if [ -f "$state/ready" ]; then
+    [ -f "$state/uid" ] && [ -f "$handle" ] || fail "incomplete existing state"
+    exit 0
+fi
+if [ ! -f "$state/uid" ]; then
+    [ ! -e "$handle" ] || fail "existing handle needs an authorized migration"
+    # Check hardware availability before reserving a new identity.
+    ok=0
+    for attempt in 1 2 3 4 5 6 7 8 9 10; do
+        if LUIGI_FP_PROVISION=check LD_PRELOAD="$provision" /bin/true >/dev/null 2>&1; then ok=1; break; fi
+        sleep 1
+    done
+    [ "$ok" = 1 ] || fail "Gatekeeper unavailable"
+    set -- $(od -An -N4 -tu4 /dev/urandom)
+    [ "$#" = 1 ] || fail "random source unavailable"
+    uid=$((1610612736 + ($1 % 536870911)))
+    (set -C; printf '%s\n' "$uid" > "$state/uid") || fail "cannot reserve UID"
+    # If interrupted after enrollment, never automatically enroll this UID again.
+    LUIGI_FP_PROVISION=create LD_PRELOAD="$provision" /bin/true || fail "provisioning failed; inspect state before retrying"
+fi
+[ -s "$state/newhandle" ] || fail "incomplete provisioning; manual inspection required"
+mkdir -p "$handles"
+if [ -e "$handle" ]; then
+    cmp -s "$state/newhandle" "$handle" || fail "refusing to replace an existing handle"
+else
+    cp "$state/newhandle" "$handles/.luigi-handle-new"
+    chmod 660 "$handles/.luigi-handle-new"
+    mv "$handles/.luigi-handle-new" "$handle"
+fi
+: > "$state/ready"
+rm -f "$state/newhandle"
