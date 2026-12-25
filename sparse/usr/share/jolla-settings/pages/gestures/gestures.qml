@@ -91,7 +91,7 @@ Page {
                     dt2wEnabled = !dt2wEnabled
                     mceDt2w.typedCall("set_config", [
                         { "type": "s", "value": "/system/osso/dsm/doubletap/mode" },
-                        { "type": "v", "value": { "type": "i", "value": newMode } }
+                        { "type": "v", "value": newMode }
                     ])
                 }
 

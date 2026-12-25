@@ -40,7 +40,7 @@ def dt2w_enabled_in_settings():
         )
         for line in out.splitlines():
             if "Double-tap wakeup policy:" in line:
-                return "never" not in line
+                return ("never" not in line) and ("disabled" not in line)
     except Exception:
         pass
     return True
