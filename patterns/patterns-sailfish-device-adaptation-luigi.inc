@@ -119,6 +119,9 @@ Requires: geoclue-provider-hybris
 #Requires: nfcd-binder-plugin
 #Requires: nfcd-pn54x-plugin
 
+# Kernel modules matching hybris-boot.img (5.4.280-qgki-g3c6999c6de88)
+Requires: luigi-kmods
+
 %description -n patterns-sailfish-device-adaptation-luigi
 Pattern with packages for luigi HW Adaptation
 
