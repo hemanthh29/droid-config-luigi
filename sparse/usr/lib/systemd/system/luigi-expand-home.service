@@ -1,0 +1,12 @@
+[Unit]
+Description=Expand Sailfish /home LVM volume to fill userdata on first boot
+After=local-fs.target
+ConditionPathExists=/dev/sailfish/home
+
+[Service]
+Type=oneshot
+ExecStart=/usr/sbin/luigi-expand-home
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target
