@@ -1,7 +1,7 @@
 {
     "entries": [
         {
-            "path": "system_settings/look_and_feel/display/luigi_dt2w",
+            "path": "system_settings/look_and_feel/gestures/luigi_dt2w",
             "title": "Double-tap to wake",
             "type": "custom",
             "icon": "image://theme/icon-m-display",
