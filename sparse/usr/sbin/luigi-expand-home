@@ -1,0 +1,26 @@
+#!/bin/sh
+# Idempotently grow the Sailfish LVM PV (/dev/sda15) and /dev/sailfish/home
+# to fill all available userdata storage after a fastboot sparse-image flash.
+set -eu
+
+[ -e /dev/sailfish/home ] || exit 0
+command -v pvresize >/dev/null 2>&1 || exit 0
+command -v lvextend >/dev/null 2>&1 || exit 0
+command -v resize2fs >/dev/null 2>&1 || exit 0
+
+PV="$(pvs --noheadings -o pv_name,vg_name 2>/dev/null | awk '$2=="sailfish"{print $1; exit}')"
+[ -n "$PV" ] || exit 0
+
+echo "[luigi-expand-home] Resizing PV $PV ..."
+pvresize "$PV" || true
+
+VFREE_BYTES="$(vgs --noheadings --units b --nosuffix -o vg_free sailfish 2>/dev/null | tr -d ' ' | cut -d. -f1 || echo 0)"
+# Only extend if at least 64 MiB is free in the volume group
+if [ "${VFREE_BYTES:-0}" -ge 67108864 ]; then
+    echo "[luigi-expand-home] Extending /dev/sailfish/home (+${VFREE_BYTES} bytes) ..."
+    lvextend -l +100%FREE /dev/sailfish/home
+    resize2fs /dev/sailfish/home
+    echo "[luigi-expand-home] Done."
+else
+    echo "[luigi-expand-home] Already expanded (vg_free=${VFREE_BYTES:-0} bytes)."
+fi
