@@ -75,6 +75,36 @@ Requires: sailfish-fpd-slave-binder
 Requires: droidmedia-flashlight
 Requires: jolla-settings-system-flashlight
 
+# Stock Sailfish settings & features
+Requires: jolla-settings-networking-multisim
+Requires: jolla-settings-networking-ethernet
+Requires: jolla-settings-system-packages
+Requires: jolla-settings-sync
+Requires: jolla-settings-system-about-resolution
+Requires: jolla-settings-accounts-extensions-email
+
+# Stock Sailfish apps
+Requires: jolla-calculator
+Requires: jolla-calendar
+Requires: jolla-notes
+Requires: jolla-email
+Requires: jolla-mediaplayer
+Requires: sailfish-filemanager
+Requires: sailfish-weather
+Requires: sailfish-weather-backend-openmeteo
+Requires: sailfish-office
+
+# Default Sailfish ambiences
+Requires: sailfish-content-ambiences-default-air
+Requires: sailfish-content-ambiences-default-breeze
+Requires: sailfish-content-ambiences-default-earth
+Requires: sailfish-content-ambiences-default-fire
+Requires: sailfish-content-ambiences-default-flare
+Requires: sailfish-content-ambiences-default-ruska
+Requires: sailfish-content-ambiences-default-sailfish5
+Requires: sailfish-content-ambiences-default-sailfish5-2
+Requires: sailfish-content-ambiences-default-water
+
 # Enable home encryption (keep disabled until doing a clean LUKS /home install)
 #Requires: sailfish-device-encryption
 
