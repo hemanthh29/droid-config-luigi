@@ -16,6 +16,9 @@
 # bigger ratio if seen fit. Values are with 0.25 increments.
 %define pixel_ratio 1.5
 
+# LVM root logical volume size in MB (default in droid-configs.inc is 2500)
+%define lvm_root_size 4096
+
 # USB mode application helper
 Requires: /usr/bin/gdbus
 
