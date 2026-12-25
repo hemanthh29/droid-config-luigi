@@ -75,6 +75,9 @@ Requires: sailfish-fpd-slave-binder
 Requires: droidmedia-flashlight
 Requires: jolla-settings-system-flashlight
 
+# ALSA mixer tools (used by luigi-call-volume earpiece volume bridge)
+Requires: alsa-utils
+
 # Stock Sailfish settings & features
 Requires: jolla-settings-networking-multisim
 Requires: jolla-settings-networking-ethernet

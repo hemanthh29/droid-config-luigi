@@ -1,0 +1,13 @@
+[Unit]
+Description=Bridge Sailfish in-call volume to EAR PA GAIN and RX_RX0 Digital Volume
+After=multi-user.target systemd-user-sessions.service
+RequiresMountsFor=/home
+
+[Service]
+Type=simple
+ExecStart=/usr/sbin/luigi-call-volume
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target
