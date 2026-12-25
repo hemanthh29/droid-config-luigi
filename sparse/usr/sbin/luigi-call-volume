@@ -33,22 +33,29 @@ apply_vol() {
 get_phone_vol() {
     su - defaultuser -c "PULSE_SERVER=$PULSE_SERVER XDG_RUNTIME_DIR=$XDG_RUNTIME_DIR pactl list sink-inputs" 2>/dev/null | \
         awk '
-            /^Sink Input #/ { in_blk=1; vol="" }
+            /^Sink Input #/ { in_blk=1; idx=substr($3,2); vol="" }
             in_blk && /Volume:/ && vol=="" {
                 if (match($0, /[0-9]+%/)) {
                     vol=substr($0, RSTART, RLENGTH-1)
                 }
             }
             in_blk && /media\.role = "phone"/ {
-                if (vol != "") { print vol; exit }
+                if (vol != "") { print idx " " vol; exit }
             }
         '
 }
 
 last_vol=""
 while true; do
-    v="$(get_phone_vol)"
-    if [ -n "$v" ]; then
+    info="$(get_phone_vol)"
+    idx="${info%% *}"
+    v="${info#* }"
+    if [ -n "$info" ] && [ -n "$v" ]; then
+        # Never mute the earpiece at the minimum call volume step
+        if [ "$v" -lt 15 ]; then
+            su - defaultuser -c "PULSE_SERVER=$PULSE_SERVER XDG_RUNTIME_DIR=$XDG_RUNTIME_DIR pactl set-sink-input-volume $idx 15%" 2>/dev/null || true
+            v=15
+        fi
         if [ "$v" != "$last_vol" ]; then
             apply_vol "$v"
             last_vol="$v"
