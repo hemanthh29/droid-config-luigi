@@ -1,0 +1,12 @@
+[Unit]
+Description=Ensure ofono defaultDataSim uses SIM IMSI on luigi
+After=dbus.service ofono.service
+Wants=ofono.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/sbin/luigi-default-data-sim
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target
