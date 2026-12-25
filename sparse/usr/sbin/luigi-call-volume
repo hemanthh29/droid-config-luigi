@@ -1,0 +1,73 @@
+#!/bin/sh
+# Bridge Sailfish in-call volume (media.role=phone sink-input) to Qualcomm
+# SM6375 earpiece hardware controls (EAR PA GAIN + RX_RX0 Digital Volume),
+# because Voice Rx Gain ADSP steps are flat on luigi.
+
+export XDG_RUNTIME_DIR="/run/user/100000"
+
+apply_vol() {
+    pct="$1"
+    if [ -z "$pct" ]; then
+        return
+    fi
+    if [ "$pct" -le 0 ]; then
+        ear="G_M18_DB"
+        rx0=48
+    elif [ "$pct" -le 15 ]; then
+        ear="G_M15_DB"
+        rx0=56
+    elif [ "$pct" -le 28 ]; then
+        ear="G_M12_DB"
+        rx0=60
+    elif [ "$pct" -le 42 ]; then
+        ear="G_M9_DB"
+        rx0=65
+    elif [ "$pct" -le 56 ]; then
+        ear="G_M6_DB"
+        rx0=70
+    elif [ "$pct" -le 70 ]; then
+        ear="G_M3_DB"
+        rx0=75
+    elif [ "$pct" -le 85 ]; then
+        ear="G_0_DB"
+        rx0=80
+    else
+        ear="G_6_DB"
+        rx0=84
+    fi
+    amixer -c 0 -q cset name="EAR PA GAIN" "$ear" 2>/dev/null || true
+    amixer -c 0 -q cset name="RX_RX0 Digital Volume" "$rx0" 2>/dev/null || true
+}
+
+get_phone_vol() {
+    su - defaultuser -c "XDG_RUNTIME_DIR=$XDG_RUNTIME_DIR pactl list sink-inputs" 2>/dev/null | \
+        awk '
+            /^Sink Input #/ { in_blk=1; vol=""; role="" }
+            in_blk && /Volume:/ && vol=="" {
+                if (match($0, /[0-9]+%/)) {
+                    vol=substr($0, RSTART, RLENGTH-1)
+                }
+            }
+            in_blk && /media\.role = "phone"/ {
+                if (vol != "") { print vol; exit }
+            }
+        '
+}
+
+last_vol=""
+while true; do
+    v="$(get_phone_vol)"
+    if [ -n "$v" ] && [ "$v" != "$last_vol" ]; then
+        apply_vol "$v"
+        last_vol="$v"
+    elif [ -z "$v" ] && [ -n "$last_vol" ]; then
+        # Restore full playback volume when call ends
+        amixer -c 0 -q cset name="EAR PA GAIN" "G_6_DB" 2>/dev/null || true
+        amixer -c 0 -q cset name="RX_RX0 Digital Volume" 84 2>/dev/null || true
+        last_vol=""
+    fi
+
+    # Event-driven wait via pactl subscribe (fallback to short sleep if PA restarts)
+    su - defaultuser -c "XDG_RUNTIME_DIR=$XDG_RUNTIME_DIR pactl subscribe" 2>/dev/null | \
+        awk '/sink-input/ { print; fflush(); exit }' >/dev/null || sleep 2
+done
