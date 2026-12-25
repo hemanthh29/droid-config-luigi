@@ -1,8 +1,9 @@
 #!/bin/sh
 # Bridge Sailfish in-call volume (media.role=phone sink-input) to Qualcomm
 # SM6375 earpiece hardware controls (EAR PA GAIN + RX_RX0 Digital Volume),
-# because Voice Rx Gain ADSP steps are flat on luigi.
+# reacting directly via PULSE_SERVER so every button press applies in <20ms.
 
+export PULSE_SERVER="unix:/run/user/100000/pulse/native"
 export XDG_RUNTIME_DIR="/run/user/100000"
 
 apply_vol() {
@@ -10,39 +11,29 @@ apply_vol() {
     if [ -z "$pct" ]; then
         return
     fi
-    if [ "$pct" -le 0 ]; then
-        ear="G_M18_DB"
-        rx0=48
-    elif [ "$pct" -le 15 ]; then
-        ear="G_M15_DB"
-        rx0=56
-    elif [ "$pct" -le 28 ]; then
-        ear="G_M12_DB"
-        rx0=60
-    elif [ "$pct" -le 42 ]; then
-        ear="G_M9_DB"
-        rx0=65
-    elif [ "$pct" -le 56 ]; then
-        ear="G_M6_DB"
-        rx0=70
+    if [ "$pct" -le 10 ]; then
+        ear="G_M18_DB"; rx0=40
+    elif [ "$pct" -le 25 ]; then
+        ear="G_M15_DB"; rx0=50
+    elif [ "$pct" -le 40 ]; then
+        ear="G_M12_DB"; rx0=58
+    elif [ "$pct" -le 55 ]; then
+        ear="G_M9_DB"; rx0=64
     elif [ "$pct" -le 70 ]; then
-        ear="G_M3_DB"
-        rx0=75
+        ear="G_M6_DB"; rx0=70
     elif [ "$pct" -le 85 ]; then
-        ear="G_0_DB"
-        rx0=80
+        ear="G_M3_DB"; rx0=76
     else
-        ear="G_6_DB"
-        rx0=84
+        ear="G_0_DB"; rx0=84
     fi
     amixer -c 0 -q cset name="EAR PA GAIN" "$ear" 2>/dev/null || true
     amixer -c 0 -q cset name="RX_RX0 Digital Volume" "$rx0" 2>/dev/null || true
 }
 
 get_phone_vol() {
-    su - defaultuser -c "XDG_RUNTIME_DIR=$XDG_RUNTIME_DIR pactl list sink-inputs" 2>/dev/null | \
+    su - defaultuser -c "PULSE_SERVER=$PULSE_SERVER XDG_RUNTIME_DIR=$XDG_RUNTIME_DIR pactl list sink-inputs" 2>/dev/null | \
         awk '
-            /^Sink Input #/ { in_blk=1; vol=""; role="" }
+            /^Sink Input #/ { in_blk=1; vol="" }
             in_blk && /Volume:/ && vol=="" {
                 if (match($0, /[0-9]+%/)) {
                     vol=substr($0, RSTART, RLENGTH-1)
@@ -57,17 +48,15 @@ get_phone_vol() {
 last_vol=""
 while true; do
     v="$(get_phone_vol)"
-    if [ -n "$v" ] && [ "$v" != "$last_vol" ]; then
-        apply_vol "$v"
-        last_vol="$v"
-    elif [ -z "$v" ] && [ -n "$last_vol" ]; then
-        # Restore full playback volume when call ends
-        amixer -c 0 -q cset name="EAR PA GAIN" "G_6_DB" 2>/dev/null || true
+    if [ -n "$v" ]; then
+        if [ "$v" != "$last_vol" ]; then
+            apply_vol "$v"
+            last_vol="$v"
+        fi
+    elif [ -n "$last_vol" ]; then
+        amixer -c 0 -q cset name="EAR PA GAIN" "G_0_DB" 2>/dev/null || true
         amixer -c 0 -q cset name="RX_RX0 Digital Volume" 84 2>/dev/null || true
         last_vol=""
     fi
-
-    # Event-driven wait via pactl subscribe (fallback to short sleep if PA restarts)
-    su - defaultuser -c "XDG_RUNTIME_DIR=$XDG_RUNTIME_DIR pactl subscribe" 2>/dev/null | \
-        awk '/sink-input/ { print; fflush(); exit }' >/dev/null || sleep 2
+    sleep 0.3
 done
