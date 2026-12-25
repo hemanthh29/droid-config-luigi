@@ -94,17 +94,6 @@ Requires: sailfish-weather
 Requires: sailfish-weather-backend-openmeteo
 Requires: sailfish-office
 
-# Default Sailfish ambiences
-Requires: sailfish-content-ambiences-default-air
-Requires: sailfish-content-ambiences-default-breeze
-Requires: sailfish-content-ambiences-default-earth
-Requires: sailfish-content-ambiences-default-fire
-Requires: sailfish-content-ambiences-default-flare
-Requires: sailfish-content-ambiences-default-ruska
-Requires: sailfish-content-ambiences-default-sailfish5
-Requires: sailfish-content-ambiences-default-sailfish5-2
-Requires: sailfish-content-ambiences-default-water
-
 # Enable home encryption (keep disabled until doing a clean LUKS /home install)
 #Requires: sailfish-device-encryption
 
