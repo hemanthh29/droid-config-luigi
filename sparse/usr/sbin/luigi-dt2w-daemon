@@ -32,6 +32,20 @@ def find_touchpanel_event():
     return None
 
 
+def dt2w_enabled_in_settings():
+    try:
+        out = subprocess.check_output(
+            ["/usr/sbin/mcetool"],
+            text=True, stderr=subprocess.DEVNULL, timeout=1.0,
+        )
+        for line in out.splitlines():
+            if "Double-tap wakeup policy:" in line:
+                return "never" not in line
+    except Exception:
+        pass
+    return True
+
+
 def display_is_off():
     try:
         out = subprocess.check_output(
@@ -64,7 +78,7 @@ def main():
                         now = time.monotonic()
                         if now - last_wake > 1.0:
                             last_wake = now
-                            if display_is_off():
+                            if display_is_off() and dt2w_enabled_in_settings():
                                 subprocess.run(
                                     ["/usr/bin/dbus-send", "--system", "--print-reply",
                                      "--dest=com.nokia.mce", "/com/nokia/mce/request",
