@@ -5,6 +5,7 @@
 Summary: Jolla HW Adaptation luigi
 Requires: droid-hal-luigi
 Requires: droid-hal-luigi-img-boot
+Requires: droid-hal-luigi-img-recovery-console >= 1.0.0-5
 Requires: droid-hal-luigi-kernel-modules
 Requires: droid-config-luigi-sailfish
 Requires: droid-config-luigi-pulseaudio-settings

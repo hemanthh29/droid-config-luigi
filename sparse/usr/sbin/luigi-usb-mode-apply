@@ -1,0 +1,35 @@
+#!/bin/sh
+# Apply a changed default USB mode to the current PC connection.
+# usb-moded remains responsible for permissions and device-lock policy.
+set -u
+
+gdbus monitor --system --dest com.meego.usb_moded |
+while IFS= read -r line; do
+    case "$line" in
+        "/com/meego/usb_moded: com.meego.usb_moded.sig_usb_config_ind ('usbmode', 'mode', 'mtp_mode')") mode=mtp_mode ;;
+        "/com/meego/usb_moded: com.meego.usb_moded.sig_usb_config_ind ('usbmode', 'mode', 'developer_mode')") mode=developer_mode ;;
+        "/com/meego/usb_moded: com.meego.usb_moded.sig_usb_config_ind ('usbmode', 'mode', 'charging_only')") mode=charging_only ;;
+        *) continue ;;
+    esac
+
+    # Ignore stale signals and changes that do not apply to this user.
+    config=$(gdbus call --system --dest com.meego.usb_moded \
+        --object-path /com/meego/usb_moded \
+        --method com.meego.usb_moded.get_config) || continue
+    [ "$config" = "('$mode',)" ] || continue
+
+    active=$(gdbus call --system --dest com.meego.usb_moded \
+        --object-path /com/meego/usb_moded \
+        --method com.meego.usb_moded.mode_request) || continue
+    [ "$active" = "('$mode',)" ] && continue
+
+    # A disconnected PC or a locked device is rejected by usb-moded.
+    if gdbus call --system --dest com.meego.usb_moded \
+        --object-path /com/meego/usb_moded \
+        --method com.meego.usb_moded.set_mode "$mode" >/dev/null; then
+        printf 'Requested active USB mode %s\n' "$mode"
+    else
+        printf 'Could not request active USB mode %s\n' "$mode" >&2
+    fi
+done
+exit 1
